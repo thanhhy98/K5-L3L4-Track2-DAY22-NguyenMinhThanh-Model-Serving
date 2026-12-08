@@ -9,13 +9,13 @@ Model Qwen3-8B · Ngày đo 08/12/2026
 
 ## Khuyến nghị
 
-Thử nghiệm phục vụ trên desktop với llama.cpp b12977 (Vulkan), **Qwen3-8B-Q4_K_M, `-np 4`**, đặt khối hướng dẫn và công cụ cố định ở đầu prompt. Tại knee **2,336 req/s**, cấu hình đạt goodput **2,127 req/s**, TTFT p95 **0,56 s** và ITL p95 **40,7 ms**. Việc chốt bản triển khai phụ thuộc vào cửa KLD của gate.
+Dùng llama-server b12977 (Vulkan) với **Qwen3-8B-Q4_K_M, `-np 4`**, đặt khối hướng dẫn và công cụ cố định ở đầu prompt. Bản này qua cả cửa KLD và LogiX. Tại knee **2,336 req/s**, goodput đạt **2,127 req/s**, TTFT p95 **0,56 s** và ITL p95 **40,7 ms**.
 
 | | Giá trị | Lấy từ |
 |---|---|---|
-| Bản quant khuyến nghị | Chưa chốt, đang chờ xác minh KLD. | `results/quant.json` |
-| Số slot (-np) | 4 | `results/sweep.json`, `results/sweep_q8.json` |
-| Knee dưới SLO (req/s) | 2,336 | `results/sweep.json`, `results/sweep_q8.json` |
+| Bản quant khuyến nghị | Qwen3-8B-Q4_K_M | `results/quant.json` |
+| Số slot (-np) | 4 | `results/sweep.json` |
+| Knee dưới SLO (req/s) | 2,336 | `results/sweep.json` |
 | SLO đã ghi trước khi đo | TTFT p95 ≤ 2 s · ITL ≤ 100 ms | Mục 4 |
 
 ## 1 · KV calculator
@@ -57,7 +57,12 @@ Mỗi biến thể có 20 lượt đo và một lượt làm nóng riêng, chạ
 
 `llama-bench` đo năm lần cho mỗi phép thử trên Radeon RX 9060 XT. So với Q8_0, Q4_K_M nhanh hơn khoảng 66,7% ở decode và 11,0% ở prefill trong phép đo này. Hai bản trả lời đúng cùng 24 câu LogiX, tương ứng mức giảm 0 điểm phần trăm so với Q8_0. Cả hai sai ở các câu `vi15`, `vi17`, `vi19`, `vi27`, `vi28` và `vi29`.
 
-Cửa LogiX đạt ở cả hai bản. Mean KLD, tỷ lệ trùng token đứng đầu và tỷ lệ perplexity đang chờ baseline Qwen3-8B 16 bit. Kết quả gate tổng thể được để trống trong JSON cho đến khi có số đo này. [Số đo quant](../results/quant.json)
+Cửa LogiX đạt ở cả hai bản. Cửa KLD dùng logits Qwen3-8B 16 bit trên dữ liệu văn bản LogiX của lab, cùng 8 chunk × 512 token cho cả hai bản. [Số đo quant](../results/quant.json)
+
+| Bản quant | Mean KLD | Trùng token đầu | Tỷ lệ PPL quant / BF16 | Gate |
+|---|---:|---:|---:|---|
+| Qwen3-8B-Q4_K_M | 0,01271 | 91,18% | 1,0132 | Qua cả hai cửa |
+| Qwen3-8B-Q8_0 | 0,00060 | 97,06% | 1,0017 | Qua cả hai cửa |
 
 ![Quant ladder](../results/quant.svg)
 
@@ -101,4 +106,4 @@ Hai và bốn slot đạt cùng knee trên các mức đã thử. Tại 2,336 re
 
 ## Giới hạn
 
-Mỗi mức sweep có 20 request và một seed. TTFT p95 là giá trị thứ 19 sau khi sắp xếp 20 lượt, nên kết quả có thể đổi với một chuỗi đến khác. Knee là mức cao nhất trong lưới đã đo và phụ thuộc vào tiền tố đã làm nóng, context và độ dài sinh 32 token. LogiX là dữ liệu mô phỏng và chỉ có 30 câu tiếng Việt. Cửa 2 về context dài chưa được đo.
+Mỗi mức sweep có 20 request và một seed. TTFT p95 là giá trị thứ 19 sau khi sắp xếp 20 lượt, nên kết quả có thể đổi với một chuỗi đến khác. Knee là mức cao nhất trong lưới đã đo và phụ thuộc vào tiền tố đã làm nóng, context và độ dài sinh 32 token. LogiX là dữ liệu mô phỏng và chỉ có 30 câu tiếng Việt. KLD chỉ dùng tám đoạn văn bản ngắn. Cửa 2 về context dài chưa được đo.
